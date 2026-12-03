@@ -25,6 +25,16 @@ const currentStartYear = () => {
   return String(today.getMonth() < 3 ? today.getFullYear() - 1 : today.getFullYear());
 };
 
+// A lot no. lives on the sauda's marks, not the sauda itself, so the search
+// box checks every mark's own list rather than a field on the sauda. A plain
+// substring, not a whole-lot match, so "a" still finds lot "aa".
+const matchesLotNo = (sauda, query) => {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
+
+  return sauda.sauda_marks.some((mark) => (mark.lot_nos || "").toLowerCase().includes(needle));
+};
+
 // The sauda register starts from a seller: pick one (or create one on the spot)
 // and the register for that seller opens below.
 export default function SaudaRegister({
@@ -42,7 +52,14 @@ export default function SaudaRegister({
   const [loadingSaudas, setLoadingSaudas] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [year, setYear] = useState(ALL_YEARS);
+  const [saudaNoFilter, setSaudaNoFilter] = useState("");
+  const [lotNoFilter, setLotNoFilter] = useState("");
+  const [saudaDateFilter, setSaudaDateFilter] = useState("");
   const [viewingSauda, setViewingSauda] = useState(null);
+
+  // Whether there's enough typed to search by, on its own, before any seller
+  // is picked.
+  const hasActiveFilters = Boolean(saudaNoFilter || lotNoFilter || saudaDateFilter);
 
   useEffect(() => {
     let current = true;
@@ -79,6 +96,11 @@ export default function SaudaRegister({
 
     let current = true;
     setLoadingSaudas(true);
+    // A search typed for the seller just left behind shouldn't silently narrow
+    // the one just picked.
+    setSaudaNoFilter("");
+    setLotNoFilter("");
+    setSaudaDateFilter("");
 
     listSaudas(selectedId === ALL_SELLERS_ID ? null : selectedId)
       .then((records) => {
@@ -104,6 +126,42 @@ export default function SaudaRegister({
       current = false;
     };
   }, [selectedId]);
+
+  // Lets a sauda no., lot no., or sauda date be searched for on its own,
+  // before any seller is picked — the seller-driven effect above only loads
+  // anything once one is. Bails out once a seller is picked, leaving that to
+  // the effect above instead. A plain boolean dependency rather than the
+  // filter values themselves, so this only refetches at the edges of typing
+  // (none typed -> something typed, or back to none), not on every keystroke;
+  // narrowing further as more is typed is left to `visible` below.
+  useEffect(() => {
+    if (selectedId) return undefined;
+
+    if (!hasActiveFilters) {
+      setSaudas([]);
+      return undefined;
+    }
+
+    let current = true;
+    setLoadingSaudas(true);
+
+    listSaudas(null)
+      .then((records) => {
+        if (!current) return;
+        setSaudas(records);
+        setError(null);
+      })
+      .catch(() => {
+        if (current) setError("Could not load the sauda register.");
+      })
+      .finally(() => {
+        if (current) setLoadingSaudas(false);
+      });
+
+    return () => {
+      current = false;
+    };
+  }, [selectedId, hasActiveFilters]);
 
   const addNewSeller = (name) => {
     const params = new URLSearchParams({ return: "/sauda" });
@@ -148,6 +206,9 @@ export default function SaudaRegister({
 
   const selected = sellers.find((seller) => String(seller.id) === String(selectedId)) ?? null;
   const isAll = selectedId === ALL_SELLERS_ID;
+  // Searching by sauda no., lot no., or sauda date on its own, with no
+  // seller picked yet — spans every seller, same as "All" does.
+  const searching = !selectedId && hasActiveFilters;
 
   // Only the years this seller has saudas in, newest first. Deleting the last
   // sauda of a year takes that year off the list, so what is chosen is read
@@ -157,13 +218,21 @@ export default function SaudaRegister({
     [saudas],
   );
   const activeYear = years.includes(year) ? year : ALL_YEARS;
-  const visible = useMemo(
-    () =>
-      activeYear === ALL_YEARS
-        ? saudas
-        : saudas.filter((sauda) => sauda.financial_year === activeYear),
-    [saudas, activeYear],
-  );
+  const visible = useMemo(() => {
+    const saudaNoNeedle = saudaNoFilter.trim().toLowerCase();
+
+    return saudas
+      .filter((sauda) => activeYear === ALL_YEARS || sauda.financial_year === activeYear)
+      .filter((sauda) => !saudaNoNeedle || (sauda.sauda_no || "").toLowerCase().includes(saudaNoNeedle))
+      .filter((sauda) => !saudaDateFilter || sauda.sauda_date === saudaDateFilter)
+      .filter((sauda) => matchesLotNo(sauda, lotNoFilter));
+  }, [saudas, activeYear, saudaNoFilter, saudaDateFilter, lotNoFilter]);
+
+  const clearFilters = () => {
+    setSaudaNoFilter("");
+    setLotNoFilter("");
+    setSaudaDateFilter("");
+  };
 
   // Both flashes are driven by the query string, so they only belong to the
   // seller we were sent back with.
@@ -233,6 +302,49 @@ export default function SaudaRegister({
           emptyMessage="No sellers on record yet."
         />
 
+        {/* Narrow the rows already loaded for this seller/year rather than
+            going back to the server — there's nothing here the register
+            doesn't already have in hand. Right beside Seller, and on offer
+            even before one is picked: typing a sauda no., lot no., or sauda
+            date on its own searches across every seller. */}
+        <div className="field">
+          <label htmlFor="register-sauda-no">Sauda no.</label>
+          <input
+            id="register-sauda-no"
+            type="text"
+            value={saudaNoFilter}
+            placeholder="Search sauda no…"
+            onChange={(event) => setSaudaNoFilter(event.target.value)}
+          />
+        </div>
+
+        <div className="field">
+          <label htmlFor="register-lot-no">Lot no.</label>
+          <input
+            id="register-lot-no"
+            type="text"
+            value={lotNoFilter}
+            placeholder="Search lot no…"
+            onChange={(event) => setLotNoFilter(event.target.value)}
+          />
+        </div>
+
+        <div className="field">
+          <label htmlFor="register-sauda-date">Sauda date</label>
+          <input
+            id="register-sauda-date"
+            type="date"
+            value={saudaDateFilter}
+            onChange={(event) => setSaudaDateFilter(event.target.value)}
+          />
+        </div>
+
+        {hasActiveFilters && (
+          <button type="button" className="button button--small" onClick={clearFilters}>
+            Clear filters
+          </button>
+        )}
+
         {/* Only the years there are saudas in are worth offering. */}
         {(selected || isAll) && years.length > 0 && (
           <div className="field">
@@ -253,12 +365,17 @@ export default function SaudaRegister({
         )}
       </div>
 
-      {selected || isAll ? (
+      {selected || isAll || searching ? (
         <SaudaList
           saudas={visible}
           loading={loadingSaudas}
-          sellerName={isAll ? null : selected.name}
-          showSaudaNo={isAll}
+          sellerName={selected ? selected.name : null}
+          showSaudaNo={isAll || searching}
+          emptyMessage={
+            hasActiveFilters && saudas.length > 0
+              ? "No saudas match those filters."
+              : undefined
+          }
           onView={setViewingSauda}
           onEdit={editSauda}
           onDelete={removeSauda}
@@ -266,8 +383,8 @@ export default function SaudaRegister({
         />
       ) : (
         <p className="muted">
-          Pick a seller (or “All”) to see their saudas. Not in the list? Type the name and
-          choose “Add new seller”.
+          Pick a seller (or “All”) to see their saudas, or search by sauda no., lot no., or
+          sauda date above. Seller not in the list? Type the name and choose “Add new seller”.
         </p>
       )}
 

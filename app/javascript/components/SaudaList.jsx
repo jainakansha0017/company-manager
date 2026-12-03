@@ -41,6 +41,7 @@ export default function SaudaList({
   loading,
   sellerName,
   showSaudaNo = false,
+  emptyMessage,
   onView,
   onEdit,
   onDelete,
@@ -51,8 +52,12 @@ export default function SaudaList({
   if (saudas.length === 0) {
     return (
       <p className="muted">
-        {sellerName ? `No saudas for ${sellerName} yet. ` : "No saudas yet. "}
-        Use “Add New Sauda” to create the first one.
+        {emptyMessage ?? (
+          <>
+            {sellerName ? `No saudas for ${sellerName} yet. ` : "No saudas yet. "}
+            Use “Add New Sauda” to create the first one.
+          </>
+        )}
       </p>
     );
   }
