@@ -13,6 +13,10 @@ const ALL_YEARS = "";
 const ALL_SELLERS_ID = "all";
 const ALL_SELLERS_OPTION = { id: ALL_SELLERS_ID, name: "All" };
 
+// How many rows the register shows at once, so a long register doesn't
+// render every sauda's marks and bills onto the page in one go.
+const PAGE_SIZE = 50;
+
 // Years are matched on the four digits they start with, which is all that says
 // which financial year something falls in.
 const startYear = (year) => String(year ?? "").slice(0, 4);
@@ -56,6 +60,7 @@ export default function SaudaRegister({
   const [lotNoFilter, setLotNoFilter] = useState("");
   const [saudaDateFilter, setSaudaDateFilter] = useState("");
   const [viewingSauda, setViewingSauda] = useState(null);
+  const [page, setPage] = useState(1);
 
   // Whether there's enough typed to search by, on its own, before any seller
   // is picked.
@@ -228,6 +233,12 @@ export default function SaudaRegister({
       .filter((sauda) => matchesLotNo(sauda, lotNoFilter));
   }, [saudas, activeYear, saudaNoFilter, saudaDateFilter, lotNoFilter]);
 
+  // Narrowing the register to a different seller, year, or search starts back
+  // at its first page rather than leaving it wherever the last one was.
+  useEffect(() => {
+    setPage(1);
+  }, [selectedId, activeYear, saudaNoFilter, saudaDateFilter, lotNoFilter]);
+
   const clearFilters = () => {
     setSaudaNoFilter("");
     setLotNoFilter("");
@@ -376,6 +387,9 @@ export default function SaudaRegister({
               ? "No saudas match those filters."
               : undefined
           }
+          page={page}
+          pageSize={PAGE_SIZE}
+          onPageChange={setPage}
           onView={setViewingSauda}
           onEdit={editSauda}
           onDelete={removeSauda}

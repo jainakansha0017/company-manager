@@ -42,6 +42,9 @@ export default function SaudaList({
   sellerName,
   showSaudaNo = false,
   emptyMessage,
+  page = 1,
+  pageSize = 50,
+  onPageChange,
   onView,
   onEdit,
   onDelete,
@@ -65,6 +68,15 @@ export default function SaudaList({
   // The Sauda band gains a leading Sauda no. column only in the "All"
   // register, where a row's own number is what ties it back to one seller.
   const saudaColumns = showSaudaNo ? 6 : 5;
+
+  // The totals above add up every row that matches, but the table itself only
+  // ever shows one page of them. Clamped rather than trusted as given, so a
+  // deletion that leaves the current page past the end doesn't blank the
+  // table until the parent catches up.
+  const totalPages = Math.max(1, Math.ceil(saudas.length / pageSize));
+  const safePage = Math.min(Math.max(page, 1), totalPages);
+  const firstRow = (safePage - 1) * pageSize;
+  const pageSaudas = saudas.slice(firstRow, firstRow + pageSize);
 
   return (
     <>
@@ -145,7 +157,7 @@ export default function SaudaList({
             </tr>
           </thead>
           <tbody>
-            {saudas.map((sauda, saudaIndex) => {
+            {pageSaudas.map((sauda, saudaIndex) => {
               // A row per mark, with the sauda's own columns spanned down the
               // side of them. A sauda with no marks still gets its one row.
               const marks = sauda.sauda_marks.length ? sauda.sauda_marks : [null];
@@ -227,6 +239,34 @@ export default function SaudaList({
           </tbody>
         </table>
       </div>
+
+      {totalPages > 1 && (
+        <div className="pagination">
+          <span className="muted">
+            Showing {firstRow + 1}–{Math.min(firstRow + pageSize, saudas.length)} of{" "}
+            {saudas.length}
+          </span>
+          <button
+            type="button"
+            className="button button--small"
+            disabled={safePage <= 1}
+            onClick={() => onPageChange(safePage - 1)}
+          >
+            Previous
+          </button>
+          <span>
+            Page {safePage} of {totalPages}
+          </span>
+          <button
+            type="button"
+            className="button button--small"
+            disabled={safePage >= totalPages}
+            onClick={() => onPageChange(safePage + 1)}
+          >
+            Next
+          </button>
+        </div>
+      )}
     </>
   );
 }

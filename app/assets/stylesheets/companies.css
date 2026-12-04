@@ -749,6 +749,14 @@ legend {
   margin: 0 0 16px;
 }
 
+/* The register's rows, paged rather than all rendered at once. */
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
 .totals__item {
   flex: 1 1 180px;
   padding: 10px 14px;
