@@ -14,7 +14,7 @@ class SaudaBill < ApplicationRecord
   before_validation :normalise_lot_nos
   before_validation :recalculate_amounts
 
-  validates :bill_no, length: { maximum: 255 }
+  validates :bill_no, :destination, :transporter_name, :bilty_no, length: { maximum: 255 }
   validates :discount_percent,
             numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 },
             allow_nil: true

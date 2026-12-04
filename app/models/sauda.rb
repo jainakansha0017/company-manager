@@ -22,7 +22,7 @@ class Sauda < ApplicationRecord
   after_validation :set_bill_totals
 
   validates :sauda_date, presence: true
-  validates :destination, :sauda_no, :transporter_name, :bilty_no, length: { maximum: 255 }
+  validates :sauda_no, length: { maximum: 255 }
   validates :amount, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :credit_due, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   # A sauda no. names one deal, and the same number turning up twice anywhere

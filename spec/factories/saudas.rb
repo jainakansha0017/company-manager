@@ -10,7 +10,6 @@ FactoryBot.define do
     seller
     sequence(:sauda_no) { |n| "S-#{format('%04d', n)}" }
     sauda_date { Date.current }
-    destination { "Kolkata" }
 
     after(:build) do |sauda, evaluator|
       evaluator.mark_count.times do
@@ -55,5 +54,6 @@ FactoryBot.define do
     buyer
     bill_date { Date.current }
     sequence(:bill_no) { |n| "TI-#{format('%04d', n)}" }
+    destination { "Kolkata" }
   end
 end

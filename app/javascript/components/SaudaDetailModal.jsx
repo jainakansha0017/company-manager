@@ -35,21 +35,22 @@ export default function SaudaDetailModal({ sauda, onClose, onEdit }) {
     { label: "Seller", value: sauda.seller_name },
     { label: "Sauda no.", value: sauda.sauda_no },
     { label: "Date", value: date(sauda.sauda_date) },
-    { label: "Destination", value: sauda.destination },
-    { label: "Transporter", value: sauda.transporter_name },
-    { label: "Bilty no.", value: sauda.bilty_no },
-    { label: "Bilty date", value: date(sauda.bilty_date) },
     { label: "Credit due", value: money(sauda.credit_due) },
   ]);
 
   // One bill's own fields, as a single line — blank ones left out, same as
-  // the sauda's own details above.
+  // the sauda's own details above. Destination, transporter and bilty are
+  // each bill's own now, since a split sauda can travel differently per bill.
   const billLine = (bill) =>
     filled([
       { label: "Buyer", value: bill.buyer_name },
       { label: "Tax Invoice No.", value: bill.bill_no },
       { label: "Tax Invoice Date", value: date(bill.bill_date) },
       { label: "Discount %", value: bill.discount_percent },
+      { label: "Destination", value: bill.destination },
+      { label: "Transporter", value: bill.transporter_name },
+      { label: "Bilty no.", value: bill.bilty_no },
+      { label: "Bilty date", value: date(bill.bilty_date) },
     ])
       .map((row) => `${row.label} ${row.value}`)
       .join(", ");

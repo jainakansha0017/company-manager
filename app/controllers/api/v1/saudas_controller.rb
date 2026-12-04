@@ -130,14 +130,14 @@ module Api
         # invite a bill that disagrees with the kilos underneath it.
         # discount_percent is the one figure entered, and now each bill's own.
         params.require(:sauda).permit(
-          :company_id, :seller_id, :sauda_no, :sauda_date,
-          :destination, :credit_due, :transporter_name, :bilty_no, :bilty_date,
+          :company_id, :seller_id, :sauda_no, :sauda_date, :credit_due,
           sauda_marks_attributes: [
             :id, :mark_id, :lot_nos, :_destroy,
             { sauda_grades_attributes: %i[id grade bags weight rate _destroy] }
           ],
           sauda_bills_attributes: [
-            :id, :buyer_id, :bill_no, :bill_date, :lot_nos, :discount_percent, :_destroy
+            :id, :buyer_id, :bill_no, :bill_date, :lot_nos, :discount_percent,
+            :destination, :transporter_name, :bilty_no, :bilty_date, :_destroy
           ]
         )
       end
@@ -145,7 +145,6 @@ module Api
       def serialize(sauda)
         sauda.as_json(
           only: %i[id company_id seller_id sauda_no sauda_date
-                   destination transporter_name bilty_no bilty_date
                    amount credit_due total_tax_bill_amt gst_amt disc_amt
                    taxable_value brokerage_amt total_kg created_at]
         ).merge(
@@ -179,6 +178,7 @@ module Api
       def serialize_bill(sauda_bill)
         sauda_bill.as_json(
           only: %i[id buyer_id bill_no bill_date lot_nos discount_percent total_kg
+                    destination transporter_name bilty_no bilty_date
                     amount disc_amt taxable_value gst_amt total_tax_bill_amt brokerage_amt]
         ).merge("buyer_name" => sauda_bill.buyer&.name)
       end

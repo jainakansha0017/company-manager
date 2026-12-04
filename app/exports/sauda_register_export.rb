@@ -15,7 +15,7 @@ class SaudaRegisterExport
   COLUMNS = [
     Column.new("Tax invoice no.", :sauda, :text, ->(sauda, _) { bill_numbers(sauda) }),
     Column.new("Tax invoice date", :sauda, :text, ->(sauda, _) { bill_dates(sauda) }),
-    Column.new("Destination", :sauda, :text, ->(sauda, _) { sauda.destination }),
+    Column.new("Destination", :sauda, :text, ->(sauda, _) { destinations(sauda) }),
     Column.new("Buyer", :sauda, :text, ->(sauda, _) { buyer_names(sauda) }),
     Column.new("Mark", :mark, :text, ->(_, mark) { mark&.mark&.name }),
     Column.new("Kg", :mark, :kg, ->(_, mark) { mark&.total_kg }),
@@ -172,6 +172,12 @@ class SaudaRegisterExport
     # can show more than one — named once each, not once per bill they share.
     def buyer_names(sauda)
       sauda.sauda_bills.filter_map { |bill| bill.buyer&.name }.uniq.join(SaudaBill::LOT_SEPARATOR).presence
+    end
+
+    # The destination is each bill's own too, so a split sauda can show more
+    # than one, deduplicated the same way.
+    def destinations(sauda)
+      sauda.sauda_bills.filter_map(&:destination).uniq.join(SaudaBill::LOT_SEPARATOR).presence
     end
 
     # 713838.2 -> "7,13,838.20": the last three digits, then twos, the way an

@@ -33,6 +33,8 @@ const billDates = (sauda) =>
     .filter(Boolean).join(", ") || "—";
 const buyerNames = (sauda) =>
   [...new Set(sauda.sauda_bills.map((bill) => bill.buyer_name).filter(Boolean))].join(", ") || "—";
+const destinations = (sauda) =>
+  [...new Set(sauda.sauda_bills.map((bill) => bill.destination).filter(Boolean))].join(", ") || "—";
 
 // What the seller's register comes to. A sauda that carries no figure yet
 // contributes nothing rather than breaking the sum.
@@ -181,7 +183,7 @@ export default function SaudaList({
                       <td rowSpan={span}>{formatDate(sauda.sauda_date)}</td>
                       <td rowSpan={span}>{billNos(sauda)}</td>
                       <td rowSpan={span}>{billDates(sauda)}</td>
-                      <td rowSpan={span}>{sauda.destination || "—"}</td>
+                      <td rowSpan={span}>{destinations(sauda)}</td>
                       <td rowSpan={span}>{buyerNames(sauda)}</td>
                     </>
                   )}

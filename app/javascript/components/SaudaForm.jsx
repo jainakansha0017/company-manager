@@ -15,17 +15,24 @@ const blankLine = () => ({ markId: null, lotNos: "", gradeText: "", grades: [] }
 
 // `lotNos` is an array of lot nos picked from those entered under Marks, only
 // meaningful once "All" is unchecked — while it is checked this one bill
-// stands for every lot, same as a sauda that has never been split. The buyer
-// is this bill's own too, since different bills can go to different buyers.
-const blankBill = () => ({ billNo: "", billDate: "", discountPercent: "", lotNos: [], buyerId: null });
+// stands for every lot, same as a sauda that has never been split. The buyer,
+// destination, transporter and bilty are this bill's own too, since different
+// bills can go to different buyers and travel differently.
+const blankBill = () => ({
+  billNo: "",
+  billDate: "",
+  discountPercent: "",
+  lotNos: [],
+  buyerId: null,
+  destination: "",
+  transporterName: "",
+  biltyNo: "",
+  biltyDate: "",
+});
 
 const blankValues = () => ({
   sauda_no: "",
   sauda_date: today(),
-  destination: "",
-  transporter_name: "",
-  bilty_no: "",
-  bilty_date: "",
   credit_due: "",
 });
 
@@ -34,10 +41,6 @@ const blankValues = () => ({
 const valuesFrom = (sauda) => ({
   sauda_no: sauda.sauda_no ?? "",
   sauda_date: sauda.sauda_date ?? "",
-  destination: sauda.destination ?? "",
-  transporter_name: sauda.transporter_name ?? "",
-  bilty_no: sauda.bilty_no ?? "",
-  bilty_date: sauda.bilty_date ?? "",
   credit_due: sauda.credit_due ?? "",
 });
 
@@ -49,6 +52,10 @@ const billsFrom = (sauda) =>
     discountPercent: bill.discount_percent ?? "",
     lotNos: splitList(bill.lot_nos ?? ""),
     buyerId: bill.buyer_id,
+    destination: bill.destination ?? "",
+    transporterName: bill.transporter_name ?? "",
+    biltyNo: bill.bilty_no ?? "",
+    biltyDate: bill.bilty_date ?? "",
   }));
 
 // "All" is what one bill with no lot nos of its own means — the state a sauda
@@ -341,17 +348,15 @@ export default function SaudaForm({ sellerId, saudaId, buyerId, billIndex, onNav
     if (mark && !selectedSellerId) setSelectedSellerId(Number(mark.seller_id));
   };
 
-  // The goods are going to the buyer, so their address is the destination in
-  // all but the odd case — only meaningful while there is one bill, and so one
-  // buyer, for the whole sauda; a split sauda's destination is left alone,
-  // since there may be more than one buyer to pick from. Filled in on
-  // selection and still editable after. Clearing the buyer leaves the
-  // destination alone rather than wiping what is in the box.
+  // The goods are going to the buyer, so their address is this bill's own
+  // destination — filled in on selection and still editable after. Clearing
+  // the buyer leaves the destination alone rather than wiping what is in the
+  // box.
   const selectBuyer = (index, buyer) => {
-    updateBill(index, { buyerId: buyer ? buyer.id : null });
-    if (bills.length <= 1) {
-      setValues((current) => ({ ...current, destination: buyer?.address ?? current.destination }));
-    }
+    updateBill(index, {
+      buyerId: buyer ? buyer.id : null,
+      destination: buyer?.address ?? bills[index].destination,
+    });
   };
 
   const updateLine = (index, patch) =>
@@ -475,6 +480,10 @@ export default function SaudaForm({ sellerId, saudaId, buyerId, billIndex, onNav
         bill_date: bill.billDate,
         discount_percent: bill.discountPercent,
         lot_nos: allLots ? "" : bill.lotNos.join("; "),
+        destination: bill.destination,
+        transporter_name: bill.transporterName,
+        bilty_no: bill.biltyNo,
+        bilty_date: bill.biltyDate,
       })),
     };
 
@@ -534,6 +543,17 @@ export default function SaudaForm({ sellerId, saudaId, buyerId, billIndex, onNav
       <fieldset>
         <legend>Sauda</legend>
         <div className="grid">
+          <Combobox
+            label="Seller"
+            options={sellers}
+            value={selectedSellerId}
+            onSelect={selectSeller}
+            onAddNew={addNewSeller}
+            addNewLabel="Add new seller"
+            placeholder="Type a seller name…"
+            emptyMessage="No sellers on record yet."
+          />
+
           <div className="field">
             <label htmlFor="sauda_date">
               Sauda date<span className="field__required"> *</span>
@@ -561,6 +581,7 @@ export default function SaudaForm({ sellerId, saudaId, buyerId, billIndex, onNav
             {errorFor("sauda_no") && <p className="field__error">{errorFor("sauda_no")}</p>}
           </div>
         </div>
+        {errorFor("seller") && <p className="field__error">{errorFor("seller")}</p>}
       </fieldset>
 
       <fieldset>
@@ -595,68 +616,7 @@ export default function SaudaForm({ sellerId, saudaId, buyerId, billIndex, onNav
       </fieldset>
 
       <fieldset>
-        <legend>Party details</legend>
-        <div className="grid">
-          <Combobox
-            label="Seller"
-            options={sellers}
-            value={selectedSellerId}
-            onSelect={selectSeller}
-            onAddNew={addNewSeller}
-            addNewLabel="Add new seller"
-            placeholder="Type a seller name…"
-            emptyMessage="No sellers on record yet."
-          />
-
-          <div className="field">
-            <label htmlFor="destination">Destination</label>
-            <input
-              id="destination"
-              type="text"
-              value={values.destination}
-              onChange={setField("destination")}
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="transporter_name">Transporter name</label>
-            <input
-              id="transporter_name"
-              type="text"
-              value={values.transporter_name}
-              onChange={setField("transporter_name")}
-            />
-            {errorFor("transporter_name") && (
-              <p className="field__error">{errorFor("transporter_name")}</p>
-            )}
-          </div>
-
-          <div className="field">
-            <label htmlFor="bilty_no">Bilty no.</label>
-            <input
-              id="bilty_no"
-              type="text"
-              value={values.bilty_no}
-              onChange={setField("bilty_no")}
-            />
-            {errorFor("bilty_no") && <p className="field__error">{errorFor("bilty_no")}</p>}
-          </div>
-
-          <div className="field">
-            <label htmlFor="bilty_date">Bilty date</label>
-            <input
-              id="bilty_date"
-              type="date"
-              value={values.bilty_date}
-              onChange={setField("bilty_date")}
-            />
-          </div>
-        </div>
-        {errorFor("seller") && <p className="field__error">{errorFor("seller")}</p>}
-      </fieldset>
-
-      <fieldset>
-        <legend>Billing</legend>
+        <legend>Part-billing</legend>
         <label className="field field--checkbox">
           <input
             type="checkbox"
@@ -738,6 +698,54 @@ export default function SaudaForm({ sellerId, saudaId, buyerId, billIndex, onNav
                       {errorFor(`sauda_bills[${index}].discount_percent`)}
                     </p>
                   )}
+                </div>
+
+                <div className="field">
+                  <label htmlFor={`destination_${index}`}>Destination</label>
+                  <input
+                    id={`destination_${index}`}
+                    type="text"
+                    value={bill.destination}
+                    onChange={(event) => updateBill(index, { destination: event.target.value })}
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor={`transporter_name_${index}`}>Transporter name</label>
+                  <input
+                    id={`transporter_name_${index}`}
+                    type="text"
+                    value={bill.transporterName}
+                    onChange={(event) => updateBill(index, { transporterName: event.target.value })}
+                  />
+                  {errorFor(`sauda_bills[${index}].transporter_name`) && (
+                    <p className="field__error">
+                      {errorFor(`sauda_bills[${index}].transporter_name`)}
+                    </p>
+                  )}
+                </div>
+
+                <div className="field">
+                  <label htmlFor={`bilty_no_${index}`}>Bilty no.</label>
+                  <input
+                    id={`bilty_no_${index}`}
+                    type="text"
+                    value={bill.biltyNo}
+                    onChange={(event) => updateBill(index, { biltyNo: event.target.value })}
+                  />
+                  {errorFor(`sauda_bills[${index}].bilty_no`) && (
+                    <p className="field__error">{errorFor(`sauda_bills[${index}].bilty_no`)}</p>
+                  )}
+                </div>
+
+                <div className="field">
+                  <label htmlFor={`bilty_date_${index}`}>Bilty date</label>
+                  <input
+                    id={`bilty_date_${index}`}
+                    type="date"
+                    value={bill.biltyDate}
+                    onChange={(event) => updateBill(index, { biltyDate: event.target.value })}
+                  />
                 </div>
 
                 {allLots && (

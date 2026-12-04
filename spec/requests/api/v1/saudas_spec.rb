@@ -45,7 +45,6 @@ RSpec.describe "Api::V1 saudas" do
 
       expect(json.first.keys).to match_array(
         %w[id company_id seller_id seller_name sauda_no sauda_date
-           destination transporter_name bilty_no bilty_date
            amount credit_due total_tax_bill_amt gst_amt disc_amt taxable_value
            brokerage_amt total_kg created_at financial_year sauda_marks sauda_bills]
       )
@@ -149,10 +148,6 @@ RSpec.describe "Api::V1 saudas" do
           seller_id: seller.id,
           sauda_no: "S-2026-042",
           sauda_date: "2026-09-21",
-          destination: "Siliguri",
-          transporter_name: "Sri Ganesh Roadways",
-          bilty_no: "BL-9921",
-          bilty_date: "2026-09-24",
           credit_due: "500.00",
           sauda_marks_attributes: [
             {
@@ -170,7 +165,11 @@ RSpec.describe "Api::V1 saudas" do
               buyer_id: buyer.id,
               bill_no: "TI-2026-118",
               bill_date: "2026-09-23",
-              discount_percent: "2.5"
+              discount_percent: "2.5",
+              destination: "Siliguri",
+              transporter_name: "Sri Ganesh Roadways",
+              bilty_no: "BL-9921",
+              bilty_date: "2026-09-24"
             }
           ]
         }
@@ -201,9 +200,11 @@ RSpec.describe "Api::V1 saudas" do
     it "records how the goods travelled" do
       post "/api/v1/saudas", params: valid_params
 
-      expect(json["transporter_name"]).to eq("Sri Ganesh Roadways")
-      expect(json["bilty_no"]).to eq("BL-9921")
-      expect(json["bilty_date"]).to eq("2026-09-24")
+      bill = json["sauda_bills"].first
+      expect(bill["destination"]).to eq("Siliguri")
+      expect(bill["transporter_name"]).to eq("Sri Ganesh Roadways")
+      expect(bill["bilty_no"]).to eq("BL-9921")
+      expect(bill["bilty_date"]).to eq("2026-09-24")
     end
 
     it "counts the bags on each mark" do
@@ -311,10 +312,20 @@ RSpec.describe "Api::V1 saudas" do
 
     it "updates the sauda's own fields" do
       patch "/api/v1/saudas/#{sauda.id}",
-            params: { sauda: { destination: "Guwahati" } }
+            params: { sauda: { sauda_no: "S-9999" } }
 
       expect(response).to have_http_status(:ok)
-      expect(sauda.reload.destination).to eq("Guwahati")
+      expect(sauda.reload.sauda_no).to eq("S-9999")
+    end
+
+    # Destination, transporter and bilty are each bill's own now.
+    it "updates a bill's own fields" do
+      patch "/api/v1/saudas/#{sauda.id}", params: {
+        sauda: { sauda_bills_attributes: [{ buyer_id: buyer.id, destination: "Guwahati" }] }
+      }
+
+      expect(response).to have_http_status(:ok)
+      expect(json["sauda_bills"].first["destination"]).to eq("Guwahati")
     end
 
     # The form posts the bills whole too, so what comes back is what was sent.
@@ -393,7 +404,7 @@ RSpec.describe "Api::V1 saudas" do
     end
 
     it "404s for an unknown id" do
-      patch "/api/v1/saudas/0", params: { sauda: { destination: "Nowhere" } }
+      patch "/api/v1/saudas/0", params: { sauda: { sauda_no: "Nowhere" } }
       expect(response).to have_http_status(:not_found)
     end
   end
