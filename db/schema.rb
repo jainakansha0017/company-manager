@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_26_120000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_04_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -88,6 +88,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_26_120000) do
     t.decimal "gst_amt", precision: 12, scale: 2
     t.decimal "total_tax_bill_amt", precision: 12, scale: 2
     t.decimal "brokerage_amt", precision: 12, scale: 2
+    t.bigint "buyer_id"
+    t.index ["buyer_id"], name: "index_sauda_bills_on_buyer_id"
     t.index ["sauda_id"], name: "index_sauda_bills_on_sauda_id"
   end
 
@@ -124,7 +126,6 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_26_120000) do
     t.decimal "disc_amt", precision: 12, scale: 2
     t.decimal "taxable_value", precision: 12, scale: 2
     t.decimal "total_kg", precision: 12, scale: 3, default: "0.0", null: false
-    t.bigint "buyer_id"
     t.string "sauda_no"
     t.decimal "amount", precision: 12, scale: 2
     t.string "transporter_name"
@@ -133,7 +134,6 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_26_120000) do
     t.string "bilty_no"
     t.date "bilty_date"
     t.index "lower((sauda_no)::text)", name: "index_saudas_on_lower_sauda_no_uniq", unique: true, where: "((sauda_no)::text <> ''::text)"
-    t.index ["buyer_id"], name: "index_saudas_on_buyer_id"
     t.index ["company_id", "sauda_date"], name: "index_saudas_on_company_id_and_sauda_date"
     t.index ["company_id", "sauda_no"], name: "index_saudas_on_company_id_and_sauda_no"
     t.index ["company_id", "seller_id", "created_at"], name: "index_saudas_on_company_id_and_seller_id_and_created_at"
@@ -153,11 +153,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_26_120000) do
   end
 
   add_foreign_key "marks", "parties", column: "seller_id"
+  add_foreign_key "sauda_bills", "parties", column: "buyer_id"
   add_foreign_key "sauda_bills", "saudas"
   add_foreign_key "sauda_grades", "sauda_marks"
   add_foreign_key "sauda_marks", "marks"
   add_foreign_key "sauda_marks", "saudas"
   add_foreign_key "saudas", "companies"
-  add_foreign_key "saudas", "parties", column: "buyer_id"
   add_foreign_key "saudas", "parties", column: "seller_id"
 end

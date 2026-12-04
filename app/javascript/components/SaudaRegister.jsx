@@ -193,7 +193,7 @@ export default function SaudaRegister({
   // the sauda rather than asking about "this row".
   const removeSauda = async (sauda) => {
     const label = sauda.sauda_no ? `sauda ${sauda.sauda_no}` : "this sauda";
-    if (!window.confirm(`Delete ${label} for ${sauda.buyer_name}? This cannot be undone.`)) {
+    if (!window.confirm(`Delete ${label}? This cannot be undone.`)) {
       return;
     }
 

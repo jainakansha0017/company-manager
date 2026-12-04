@@ -20,13 +20,6 @@ RSpec.describe Sauda do
     expect(sauda.errors[:seller]).to be_present
   end
 
-  it "requires a buyer" do
-    sauda = build(:sauda, buyer: nil)
-
-    expect(sauda).not_to be_valid
-    expect(sauda.errors[:buyer]).to be_present
-  end
-
   it "requires a date" do
     sauda = build(:sauda, sauda_date: nil)
 

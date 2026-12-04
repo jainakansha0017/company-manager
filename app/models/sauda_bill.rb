@@ -7,6 +7,9 @@ class SaudaBill < ApplicationRecord
   LOT_SEPARATOR = "; ".freeze
 
   belongs_to :sauda
+  # Each bill goes to its own buyer: a sauda split across more than one bill
+  # can go to the same buyer twice or to a different one on each.
+  belongs_to :buyer
 
   before_validation :normalise_lot_nos
   before_validation :recalculate_amounts

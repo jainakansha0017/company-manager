@@ -6,7 +6,6 @@ class Sauda < ApplicationRecord
   # `sauda_date` rather than the company's own, so nothing else depends on it.
   belongs_to :company, optional: true
   belongs_to :seller
-  belongs_to :buyer
 
   has_many :sauda_marks, dependent: :destroy
   accepts_nested_attributes_for :sauda_marks, allow_destroy: true

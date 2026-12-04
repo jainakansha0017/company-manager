@@ -24,12 +24,15 @@ const money = (value) =>
 
 const gradeList = (mark) => mark.sauda_grades.map((entry) => entry.grade).join(", ") || "—";
 
-// A sauda split into more than one bill shows every bill no. (or date)
-// joined together, rather than only the first.
+// A sauda split into more than one bill shows every bill no. (or date, or
+// buyer) joined together, rather than only the first — the buyer is each
+// bill's own now, so a split sauda can show more than one.
 const billNos = (sauda) => sauda.sauda_bills.map((bill) => bill.bill_no).filter(Boolean).join(", ") || "—";
 const billDates = (sauda) =>
   sauda.sauda_bills.map((bill) => (bill.bill_date ? formatDate(bill.bill_date) : null))
     .filter(Boolean).join(", ") || "—";
+const buyerNames = (sauda) =>
+  [...new Set(sauda.sauda_bills.map((bill) => bill.buyer_name).filter(Boolean))].join(", ") || "—";
 
 // What the seller's register comes to. A sauda that carries no figure yet
 // contributes nothing rather than breaking the sum.
@@ -179,7 +182,7 @@ export default function SaudaList({
                       <td rowSpan={span}>{billNos(sauda)}</td>
                       <td rowSpan={span}>{billDates(sauda)}</td>
                       <td rowSpan={span}>{sauda.destination || "—"}</td>
-                      <td rowSpan={span}>{sauda.buyer_name}</td>
+                      <td rowSpan={span}>{buyerNames(sauda)}</td>
                     </>
                   )}
 

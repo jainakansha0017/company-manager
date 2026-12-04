@@ -15,8 +15,9 @@ const blankLine = () => ({ markId: null, lotNos: "", gradeText: "", grades: [] }
 
 // `lotNos` is an array of lot nos picked from those entered under Marks, only
 // meaningful once "All" is unchecked — while it is checked this one bill
-// stands for every lot, same as a sauda that has never been split.
-const blankBill = () => ({ billNo: "", billDate: "", discountPercent: "", lotNos: [] });
+// stands for every lot, same as a sauda that has never been split. The buyer
+// is this bill's own too, since different bills can go to different buyers.
+const blankBill = () => ({ billNo: "", billDate: "", discountPercent: "", lotNos: [], buyerId: null });
 
 const blankValues = () => ({
   sauda_no: "",
@@ -25,7 +26,6 @@ const blankValues = () => ({
   transporter_name: "",
   bilty_no: "",
   bilty_date: "",
-  buyer_id: null,
   credit_due: "",
 });
 
@@ -38,7 +38,6 @@ const valuesFrom = (sauda) => ({
   transporter_name: sauda.transporter_name ?? "",
   bilty_no: sauda.bilty_no ?? "",
   bilty_date: sauda.bilty_date ?? "",
-  buyer_id: sauda.buyer_id,
   credit_due: sauda.credit_due ?? "",
 });
 
@@ -49,6 +48,7 @@ const billsFrom = (sauda) =>
     billDate: bill.bill_date ?? "",
     discountPercent: bill.discount_percent ?? "",
     lotNos: splitList(bill.lot_nos ?? ""),
+    buyerId: bill.buyer_id,
   }));
 
 // "All" is what one bill with no lot nos of its own means — the state a sauda
@@ -161,7 +161,7 @@ const takeDraft = (saudaId) => {
 // adding one on the spot, or (for an edit) the seller whose register this was
 // opened from. A brand new sauda opened from the register carries no seller_id
 // at all, so its dropdown opens empty rather than preselected.
-export default function SaudaForm({ sellerId, saudaId, buyerId, onNavigate }) {
+export default function SaudaForm({ sellerId, saudaId, buyerId, billIndex, onNavigate }) {
   const [sellers, setSellers] = useState([]);
   const [buyers, setBuyers] = useState([]);
   const [marks, setMarks] = useState([]);
@@ -177,11 +177,18 @@ export default function SaudaForm({ sellerId, saudaId, buyerId, onNavigate }) {
   const [values, setValues] = useState(() => ({
     ...blankValues(),
     ...(draft?.values ?? {}),
-    // A buyer just created on the buyer page wins over anything parked.
-    ...(buyerId ? { buyer_id: Number(buyerId) } : {}),
   }));
   const [lines, setLines] = useState(() => draft?.lines ?? [blankLine()]);
-  const [bills, setBills] = useState(() => draft?.bills ?? [blankBill()]);
+  const [bills, setBills] = useState(() => {
+    const initial = draft?.bills ?? [blankBill()];
+    // A buyer just created on the buyer page wins over anything parked, on
+    // the one bill that sent us there.
+    if (!buyerId || billIndex == null || !initial[billIndex]) return initial;
+
+    return initial.map((bill, i) =>
+      i === Number(billIndex) ? { ...bill, buyerId: Number(buyerId) } : bill,
+    );
+  });
   const [allLots, setAllLots] = useState(() => draft?.allLots ?? true);
   // A seller just created on the seller page wins over anything parked; short
   // of that, a parked draft is newer than the URL. Neither applies to a plain
@@ -335,14 +342,17 @@ export default function SaudaForm({ sellerId, saudaId, buyerId, onNavigate }) {
   };
 
   // The goods are going to the buyer, so their address is the destination in
-  // all but the odd case. Filled in on selection and still editable after.
-  // Clearing the buyer leaves it alone rather than wiping what is in the box.
-  const selectBuyer = (buyer) =>
-    setValues((current) => ({
-      ...current,
-      buyer_id: buyer ? buyer.id : null,
-      destination: buyer?.address ?? current.destination,
-    }));
+  // all but the odd case — only meaningful while there is one bill, and so one
+  // buyer, for the whole sauda; a split sauda's destination is left alone,
+  // since there may be more than one buyer to pick from. Filled in on
+  // selection and still editable after. Clearing the buyer leaves the
+  // destination alone rather than wiping what is in the box.
+  const selectBuyer = (index, buyer) => {
+    updateBill(index, { buyerId: buyer ? buyer.id : null });
+    if (bills.length <= 1) {
+      setValues((current) => ({ ...current, destination: buyer?.address ?? current.destination }));
+    }
+  };
 
   const updateLine = (index, patch) =>
     setLines((current) => current.map((line, i) => (i === index ? { ...line, ...patch } : line)));
@@ -415,10 +425,13 @@ export default function SaudaForm({ sellerId, saudaId, buyerId, onNavigate }) {
     }
   };
 
-  const addNewBuyer = (name) => {
+  // Says which bill sent us there, so the buyer just created comes back
+  // assigned to that one and not some other.
+  const addNewBuyer = (index, name) => {
     parkDraft();
 
-    const params = new URLSearchParams({ return: formPath });
+    const returnTo = `${formPath}${formPath.includes("?") ? "&" : "?"}bill_index=${index}`;
+    const params = new URLSearchParams({ return: returnTo });
     if (name) params.set("name", name);
 
     onNavigate(`/buyers/new?${params}`);
@@ -457,6 +470,7 @@ export default function SaudaForm({ sellerId, saudaId, buyerId, onNavigate }) {
         })),
       })),
       sauda_bills_attributes: bills.map((bill) => ({
+        buyer_id: bill.buyerId,
         bill_no: bill.billNo,
         bill_date: bill.billDate,
         discount_percent: bill.discountPercent,
@@ -594,17 +608,6 @@ export default function SaudaForm({ sellerId, saudaId, buyerId, onNavigate }) {
             emptyMessage="No sellers on record yet."
           />
 
-          <Combobox
-            label="Buyer"
-            options={buyers}
-            value={values.buyer_id}
-            onSelect={selectBuyer}
-            onAddNew={addNewBuyer}
-            addNewLabel="Add new buyer"
-            placeholder="Type a buyer name…"
-            emptyMessage="No buyers on record yet."
-          />
-
           <div className="field">
             <label htmlFor="destination">Destination</label>
             <input
@@ -650,7 +653,6 @@ export default function SaudaForm({ sellerId, saudaId, buyerId, onNavigate }) {
           </div>
         </div>
         {errorFor("seller") && <p className="field__error">{errorFor("seller")}</p>}
-        {errorFor("buyer") && <p className="field__error">{errorFor("buyer")}</p>}
       </fieldset>
 
       <fieldset>
@@ -683,6 +685,20 @@ export default function SaudaForm({ sellerId, saudaId, buyerId, onNavigate }) {
               </div>
 
               <div className="grid">
+                <Combobox
+                  label="Buyer"
+                  options={buyers}
+                  value={bill.buyerId}
+                  onSelect={(buyer) => selectBuyer(index, buyer)}
+                  onAddNew={(name) => addNewBuyer(index, name)}
+                  addNewLabel="Add new buyer"
+                  placeholder="Type a buyer name…"
+                  emptyMessage="No buyers on record yet."
+                />
+                {errorFor(`sauda_bills[${index}].buyer`) && (
+                  <p className="field__error">{errorFor(`sauda_bills[${index}].buyer`)}</p>
+                )}
+
                 <div className="field">
                   <label htmlFor={`bill_no_${index}`}>Tax Invoice No.</label>
                   <input

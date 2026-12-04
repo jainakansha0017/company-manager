@@ -39,12 +39,12 @@ RSpec.describe "Api::V1 saudas" do
     end
 
     it "serialises the fields the register needs" do
-      create(:sauda, company: company, seller: seller, buyer: buyer)
+      create(:sauda, company: company, seller: seller, sauda_bills: [build(:sauda_bill, buyer: buyer)])
 
       get "/api/v1/saudas", params: { company_id: company.id, seller_id: seller.id }
 
       expect(json.first.keys).to match_array(
-        %w[id company_id seller_id buyer_id buyer_name seller_name sauda_no sauda_date
+        %w[id company_id seller_id seller_name sauda_no sauda_date
            destination transporter_name bilty_no bilty_date
            amount credit_due total_tax_bill_amt gst_amt disc_amt taxable_value
            brokerage_amt total_kg created_at financial_year sauda_marks sauda_bills]
@@ -91,7 +91,7 @@ RSpec.describe "Api::V1 saudas" do
   # The same register, downloaded. What goes in the file is exercised in
   # spec/exports; this is about getting it out of the endpoint.
   describe "downloading the register" do
-    before { create(:sauda, company: company, seller: seller, buyer: buyer) }
+    before { create(:sauda, company: company, seller: seller, sauda_bills: [build(:sauda_bill, buyer: buyer)]) }
 
     it "hands back a spreadsheet" do
       get "/api/v1/saudas.xlsx", params: { company_id: company.id, seller_id: seller.id }
@@ -147,7 +147,6 @@ RSpec.describe "Api::V1 saudas" do
       {
         sauda: {
           seller_id: seller.id,
-          buyer_id: buyer.id,
           sauda_no: "S-2026-042",
           sauda_date: "2026-09-21",
           destination: "Siliguri",
@@ -168,6 +167,7 @@ RSpec.describe "Api::V1 saudas" do
           ],
           sauda_bills_attributes: [
             {
+              buyer_id: buyer.id,
               bill_no: "TI-2026-118",
               bill_date: "2026-09-23",
               discount_percent: "2.5"
@@ -185,7 +185,7 @@ RSpec.describe "Api::V1 saudas" do
 
       expect(response).to have_http_status(:created)
       expect(json["sauda_bills"].first["bill_no"]).to eq("TI-2026-118")
-      expect(json["buyer_name"]).to eq(buyer.name)
+      expect(json["sauda_bills"].first["buyer_name"]).to eq(buyer.name)
       expect(json["credit_due"].to_f).to eq(500.0)
     end
 
@@ -289,13 +289,13 @@ RSpec.describe "Api::V1 saudas" do
 
   describe "GET /api/v1/saudas/:id" do
     it "returns the sauda with its marks and grades" do
-      sauda = create(:sauda, company: company, seller: seller, buyer: buyer)
+      sauda = create(:sauda, company: company, seller: seller, sauda_bills: [build(:sauda_bill, buyer: buyer)])
 
       get "/api/v1/saudas/#{sauda.id}"
 
       expect(response).to have_http_status(:ok)
       expect(json["id"]).to eq(sauda.id)
-      expect(json["buyer_name"]).to eq(buyer.name)
+      expect(json["sauda_bills"].first["buyer_name"]).to eq(buyer.name)
       expect(json["sauda_marks"].first["sauda_grades"]).to be_present
     end
 
@@ -306,7 +306,7 @@ RSpec.describe "Api::V1 saudas" do
   end
 
   describe "PATCH /api/v1/saudas/:id" do
-    let(:sauda) { create(:sauda, company: company, seller: seller, buyer: buyer) }
+    let(:sauda) { create(:sauda, company: company, seller: seller, sauda_bills: [build(:sauda_bill, buyer: buyer)]) }
     let(:mark) { create(:mark, seller: seller) }
 
     it "updates the sauda's own fields" do
@@ -320,7 +320,7 @@ RSpec.describe "Api::V1 saudas" do
     # The form posts the bills whole too, so what comes back is what was sent.
     it "replaces the bills rather than adding to them" do
       patch "/api/v1/saudas/#{sauda.id}", params: {
-        sauda: { sauda_bills_attributes: [{ bill_no: "TI-2026-900" }] }
+        sauda: { sauda_bills_attributes: [{ buyer_id: buyer.id, bill_no: "TI-2026-900" }] }
       }
 
       expect(response).to have_http_status(:ok)
@@ -360,7 +360,7 @@ RSpec.describe "Api::V1 saudas" do
               sauda_grades_attributes: [{ grade: "PD", bags: 4, weight: "25.0", rate: "100.00" }]
             }
           ],
-          sauda_bills_attributes: [{ discount_percent: "10.0" }]
+          sauda_bills_attributes: [{ buyer_id: buyer.id, discount_percent: "10.0" }]
         }
       }
 
@@ -411,7 +411,7 @@ RSpec.describe "Api::V1 saudas" do
     end
 
     it "leaves the seller, buyer and marks themselves alone" do
-      sauda = create(:sauda, company: company, seller: seller, buyer: buyer)
+      sauda = create(:sauda, company: company, seller: seller, sauda_bills: [build(:sauda_bill, buyer: buyer)])
 
       expect { delete "/api/v1/saudas/#{sauda.id}" }.not_to change(Party, :count)
       expect(Mark.where(seller: seller)).to be_present

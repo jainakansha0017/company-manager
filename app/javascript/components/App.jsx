@@ -39,6 +39,7 @@ function parseRoute(href) {
     action: sauda ? sauda[1] ?? null : null,
     sellerId: query.get("seller_id"),
     buyerId: query.get("buyer_id"),
+    billIndex: query.get("bill_index"),
     saudaId: query.get("sauda_id"),
     sellerJustAdded: query.get("added") === "1",
     saudaSaved: query.get("saved") === "1",
@@ -180,6 +181,7 @@ export default function App() {
             sellerId={route.sellerId}
             saudaId={route.action === "edit" ? route.saudaId : null}
             buyerId={route.buyerId}
+            billIndex={route.billIndex}
             onNavigate={navigate}
           />
         ) : (

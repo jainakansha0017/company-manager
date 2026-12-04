@@ -8,7 +8,6 @@ FactoryBot.define do
 
     company
     seller
-    buyer
     sequence(:sauda_no) { |n| "S-#{format('%04d', n)}" }
     sauda_date { Date.current }
     destination { "Kolkata" }
@@ -53,6 +52,7 @@ FactoryBot.define do
 
   factory :sauda_bill do
     sauda
+    buyer
     bill_date { Date.current }
     sequence(:bill_no) { |n| "TI-#{format('%04d', n)}" }
   end

@@ -7,9 +7,9 @@ RSpec.describe SaudaRegisterExport do
 
   # A sauda worth 100,000 on the goods: 2,500 off, 97,500 taxable, 4,875 GST.
   def sauda_worth_100k(marks: 1, **attributes)
-    sauda = build(:sauda, company: company, seller: seller, buyer: buyer, mark_count: 0,
+    sauda = build(:sauda, company: company, seller: seller, mark_count: 0,
                           destination: "Siliguri",
-                          sauda_bills: [build(:sauda_bill, bill_no: "TI-2026-118",
+                          sauda_bills: [build(:sauda_bill, buyer: buyer, bill_no: "TI-2026-118",
                                                             bill_date: Date.new(2026, 9, 23),
                                                             discount_percent: 2.5)],
                           **attributes)

@@ -17,7 +17,7 @@ module Api
       def index
         scope = Sauda.all
         scope = scope.where(seller_id: params[:seller_id]) if params[:seller_id].present?
-        scope = scope.includes(:seller, :buyer, :sauda_bills, sauda_marks: %i[mark sauda_grades]).ordered
+        scope = scope.includes(:seller, sauda_bills: :buyer, sauda_marks: %i[mark sauda_grades]).ordered
 
         respond_to do |format|
           format.json { render json: scope.map { |sauda| serialize(sauda) } }
@@ -96,7 +96,7 @@ module Api
       end
 
       def set_sauda
-        @sauda = Sauda.includes(:buyer, :sauda_bills, sauda_marks: %i[mark sauda_grades]).find(params[:id])
+        @sauda = Sauda.includes(sauda_bills: :buyer, sauda_marks: %i[mark sauda_grades]).find(params[:id])
       rescue ActiveRecord::RecordNotFound
         render json: { errors: { base: ["Sauda not found"] } }, status: :not_found
       end
@@ -130,26 +130,25 @@ module Api
         # invite a bill that disagrees with the kilos underneath it.
         # discount_percent is the one figure entered, and now each bill's own.
         params.require(:sauda).permit(
-          :company_id, :seller_id, :buyer_id, :sauda_no, :sauda_date,
+          :company_id, :seller_id, :sauda_no, :sauda_date,
           :destination, :credit_due, :transporter_name, :bilty_no, :bilty_date,
           sauda_marks_attributes: [
             :id, :mark_id, :lot_nos, :_destroy,
             { sauda_grades_attributes: %i[id grade bags weight rate _destroy] }
           ],
           sauda_bills_attributes: [
-            :id, :bill_no, :bill_date, :lot_nos, :discount_percent, :_destroy
+            :id, :buyer_id, :bill_no, :bill_date, :lot_nos, :discount_percent, :_destroy
           ]
         )
       end
 
       def serialize(sauda)
         sauda.as_json(
-          only: %i[id company_id seller_id buyer_id sauda_no sauda_date
+          only: %i[id company_id seller_id sauda_no sauda_date
                    destination transporter_name bilty_no bilty_date
                    amount credit_due total_tax_bill_amt gst_amt disc_amt
                    taxable_value brokerage_amt total_kg created_at]
         ).merge(
-          "buyer_name" => sauda.buyer&.name,
           # Only worth naming in the "All" register, but cheap enough to send
           # every time rather than branching on whether seller_id was given.
           "seller_name" => sauda.seller&.name,
@@ -179,9 +178,9 @@ module Api
 
       def serialize_bill(sauda_bill)
         sauda_bill.as_json(
-          only: %i[id bill_no bill_date lot_nos discount_percent total_kg
+          only: %i[id buyer_id bill_no bill_date lot_nos discount_percent total_kg
                     amount disc_amt taxable_value gst_amt total_tax_bill_amt brokerage_amt]
-        )
+        ).merge("buyer_name" => sauda_bill.buyer&.name)
       end
     end
   end

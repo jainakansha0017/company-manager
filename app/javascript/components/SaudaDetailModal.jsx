@@ -33,7 +33,6 @@ export default function SaudaDetailModal({ sauda, onClose, onEdit }) {
 
   const details = filled([
     { label: "Seller", value: sauda.seller_name },
-    { label: "Buyer", value: sauda.buyer_name },
     { label: "Sauda no.", value: sauda.sauda_no },
     { label: "Date", value: date(sauda.sauda_date) },
     { label: "Destination", value: sauda.destination },
@@ -47,6 +46,7 @@ export default function SaudaDetailModal({ sauda, onClose, onEdit }) {
   // the sauda's own details above.
   const billLine = (bill) =>
     filled([
+      { label: "Buyer", value: bill.buyer_name },
       { label: "Tax Invoice No.", value: bill.bill_no },
       { label: "Tax Invoice Date", value: date(bill.bill_date) },
       { label: "Discount %", value: bill.discount_percent },
