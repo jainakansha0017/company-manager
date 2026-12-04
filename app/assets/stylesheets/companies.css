@@ -227,9 +227,12 @@ body {
   background: #eef3fd;
 }
 
-/* What the register is narrowed by: the seller, and the financial year. */
+/* What the register is narrowed by: the seller, and the financial year. Wraps
+   onto its own lines rather than forcing every field into one unbroken row,
+   which is what overflowed the screen on a phone. */
 .filters {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 16px;
   margin-bottom: 20px;
@@ -241,9 +244,17 @@ body {
 }
 
 .filters .field {
-  flex: 0 0 auto;
+  flex: 1 1 150px;
   min-width: 150px;
   margin-bottom: 0;
+}
+
+/* Under one field's own min-width, each still gets the full line to itself. */
+@media (max-width: 480px) {
+  .filters .combobox,
+  .filters .field {
+    flex-basis: 100%;
+  }
 }
 
 .combobox {

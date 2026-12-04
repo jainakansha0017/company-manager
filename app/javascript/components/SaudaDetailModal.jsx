@@ -35,7 +35,7 @@ export default function SaudaDetailModal({ sauda, onClose, onEdit }) {
     { label: "Seller", value: sauda.seller_name },
     { label: "Sauda no.", value: sauda.sauda_no },
     { label: "Date", value: date(sauda.sauda_date) },
-    { label: "Credit due", value: money(sauda.credit_due) },
+    { label: "Credit due", value: sauda.credit_due == null ? null : `${sauda.credit_due} days` },
   ]);
 
   // One bill's own fields, as a single line — blank ones left out, same as

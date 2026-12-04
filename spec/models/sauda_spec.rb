@@ -269,4 +269,11 @@ RSpec.describe Sauda do
     expect(sauda).not_to be_valid
     expect(sauda.errors[:credit_due]).to be_present
   end
+
+  it "rejects a fractional credit due, since it is a count of days" do
+    sauda = build(:sauda, credit_due: 1.5)
+
+    expect(sauda).not_to be_valid
+    expect(sauda.errors[:credit_due]).to be_present
+  end
 end

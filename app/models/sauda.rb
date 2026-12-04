@@ -24,7 +24,8 @@ class Sauda < ApplicationRecord
   validates :sauda_date, presence: true
   validates :sauda_no, length: { maximum: 255 }
   validates :amount, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
-  validates :credit_due, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
+  # A count of days, not a sum of money — no fractions of a day.
+  validates :credit_due, numericality: { greater_than_or_equal_to: 0, only_integer: true }, allow_nil: true
   # A sauda no. names one deal, and the same number turning up twice anywhere
   # in the application almost always means two entries for the one sauda.
   validates :sauda_no, uniqueness: { case_sensitive: false }, allow_blank: true

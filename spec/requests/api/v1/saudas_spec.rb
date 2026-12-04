@@ -148,7 +148,7 @@ RSpec.describe "Api::V1 saudas" do
           seller_id: seller.id,
           sauda_no: "S-2026-042",
           sauda_date: "2026-09-21",
-          credit_due: "500.00",
+          credit_due: "500",
           sauda_marks_attributes: [
             {
               mark_id: mark.id,
@@ -185,7 +185,7 @@ RSpec.describe "Api::V1 saudas" do
       expect(response).to have_http_status(:created)
       expect(json["sauda_bills"].first["bill_no"]).to eq("TI-2026-118")
       expect(json["sauda_bills"].first["buyer_name"]).to eq(buyer.name)
-      expect(json["credit_due"].to_f).to eq(500.0)
+      expect(json["credit_due"]).to eq(500)
     end
 
     # Nothing is company-specific any more: a sauda is created with no

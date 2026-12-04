@@ -616,7 +616,7 @@ export default function SaudaForm({ sellerId, saudaId, buyerId, billIndex, onNav
       </fieldset>
 
       <fieldset>
-        <legend>Part-billing</legend>
+        <legend>Party billing</legend>
         <label className="field field--checkbox">
           <input
             type="checkbox"
@@ -750,12 +750,12 @@ export default function SaudaForm({ sellerId, saudaId, buyerId, billIndex, onNav
 
                 {allLots && (
                   <div className="field">
-                    <label htmlFor={`credit_due_${index}`}>Credit due</label>
+                    <label htmlFor={`credit_due_${index}`}>Credit due (days)</label>
                     <input
                       id={`credit_due_${index}`}
                       type="number"
                       min="0"
-                      step="0.01"
+                      step="1"
                       value={values.credit_due}
                       onChange={setField("credit_due")}
                     />
@@ -769,12 +769,12 @@ export default function SaudaForm({ sellerId, saudaId, buyerId, billIndex, onNav
               {!allLots && (
                 <div className="grid">
                   <div className="field">
-                    <label htmlFor={`credit_due_${index}`}>Credit due</label>
+                    <label htmlFor={`credit_due_${index}`}>Credit due (days)</label>
                     <input
                       id={`credit_due_${index}`}
                       type="number"
                       min="0"
-                      step="0.01"
+                      step="1"
                       value={values.credit_due}
                       onChange={setField("credit_due")}
                     />

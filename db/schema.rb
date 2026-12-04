@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_04_130000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_04_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -132,7 +132,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_04_130000) do
     t.string "sauda_no"
     t.decimal "amount", precision: 12, scale: 2
     t.decimal "brokerage_amt", precision: 12, scale: 2
-    t.decimal "credit_due", precision: 12, scale: 2
+    t.integer "credit_due"
     t.index "lower((sauda_no)::text)", name: "index_saudas_on_lower_sauda_no_uniq", unique: true, where: "((sauda_no)::text <> ''::text)"
     t.index ["company_id", "sauda_date"], name: "index_saudas_on_company_id_and_sauda_date"
     t.index ["company_id", "sauda_no"], name: "index_saudas_on_company_id_and_sauda_no"
