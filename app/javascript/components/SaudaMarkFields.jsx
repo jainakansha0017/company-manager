@@ -41,23 +41,19 @@ export default function SaudaMarkFields({
 }) {
   const update = (patch) => onChange(index, patch);
 
-  // Re-deriving the grade rows keeps whatever bags/weight were already typed
-  // for a grade that is still in the list.
-  const setGradeText = (text) =>
+  const blankGrade = () => ({ grade: "", bags: "", weight: "", rate: "" });
+
+  // One grade row per lot no. typed — the same position the sauda itself
+  // prices by, so the table always has exactly as many rows as there are
+  // lots, keeping whatever bags/weight/rate were already entered for a row
+  // still in range.
+  const setLotNos = (text) => {
+    const lotCount = splitList(text).length;
     update({
-      gradeText: text,
-      grades: splitList(text).map((grade) => {
-        const existing = line.grades.find(
-          (entry) => entry.grade.toLowerCase() === grade.toLowerCase(),
-        );
-        return {
-          grade,
-          bags: existing?.bags ?? "",
-          weight: existing?.weight ?? "",
-          rate: existing?.rate ?? "",
-        };
-      }),
+      lotNos: text,
+      grades: Array.from({ length: lotCount }, (_, i) => line.grades[i] ?? blankGrade()),
     });
+  };
 
   const setGrade = (gradeIndex, field, value) =>
     update({
@@ -105,21 +101,9 @@ export default function SaudaMarkFields({
             type="text"
             value={line.lotNos}
             placeholder="Separate with ;"
-            onChange={(event) => update({ lotNos: event.target.value })}
+            onChange={(event) => setLotNos(event.target.value)}
           />
           <p className="field__hint">Many lots: L-1; L-2; L-3</p>
-        </div>
-
-        <div className="field">
-          <label htmlFor={`grades_${index}`}>Grades</label>
-          <input
-            id={`grades_${index}`}
-            type="text"
-            value={line.gradeText}
-            placeholder="Separate with ;"
-            onChange={(event) => setGradeText(event.target.value)}
-          />
-          <p className="field__hint">Many grades: PD; BOP; FNGS</p>
         </div>
       </div>
 
@@ -128,7 +112,7 @@ export default function SaudaMarkFields({
       )}
 
       {line.grades.length === 0 ? (
-        <p className="muted">Type the grades above to enter bags and weight for each.</p>
+        <p className="muted">Enter lot no. above and a row appears here for each one.</p>
       ) : (
         <div className="table-scroll">
           <table className="table table--compact">
@@ -144,11 +128,18 @@ export default function SaudaMarkFields({
             </thead>
             <tbody>
               {line.grades.map((grade, gradeIndex) => (
-                <tr key={grade.grade}>
-                  <td>{grade.grade}</td>
+                <tr key={gradeIndex}>
                   <td>
                     <input
-                      aria-label={`Bags for ${grade.grade}`}
+                      aria-label={`Grade for lot ${gradeIndex + 1}`}
+                      type="text"
+                      value={grade.grade}
+                      onChange={(event) => setGrade(gradeIndex, "grade", event.target.value)}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      aria-label={`Bags for lot ${gradeIndex + 1}`}
                       type="number"
                       min="1"
                       step="1"
@@ -158,9 +149,10 @@ export default function SaudaMarkFields({
                   </td>
                   <td>
                     <input
-                      aria-label={`Weight per bag for ${grade.grade}`}
+                      aria-label={`Weight per bag for lot ${gradeIndex + 1}`}
                       type="number"
                       min="0"
+                      max="99999999.999"
                       step="0.001"
                       value={grade.weight}
                       onChange={(event) => setGrade(gradeIndex, "weight", event.target.value)}
@@ -169,7 +161,7 @@ export default function SaudaMarkFields({
                   <td className="numeric">{formatKg(kilos(grade))}</td>
                   <td>
                     <input
-                      aria-label={`Rate per kg for ${grade.grade}`}
+                      aria-label={`Rate per kg for lot ${gradeIndex + 1}`}
                       type="number"
                       min="0"
                       step="0.01"

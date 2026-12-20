@@ -11,7 +11,7 @@ const today = () => {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
 
-const blankLine = () => ({ markId: null, lotNos: "", gradeText: "", grades: [] });
+const blankLine = () => ({ markId: null, lotNos: "", grades: [] });
 
 // `lotNos` is an array of lot nos picked from those entered under Marks, only
 // meaningful once "All" is unchecked — while it is checked this one bill
@@ -62,13 +62,10 @@ const billsFrom = (sauda) =>
 // starts in and the only one a single bill can be in.
 const isAllLots = (bills) => bills.length <= 1 && bills.every((bill) => bill.lotNos.length === 0);
 
-// The grade text is rebuilt from the grades themselves, so editing it splits
-// and re-splits exactly as it does on a sauda being entered for the first time.
 const linesFrom = (sauda) =>
   sauda.sauda_marks.map((mark) => ({
     markId: mark.mark_id,
     lotNos: mark.lot_nos ?? "",
-    gradeText: mark.sauda_grades.map((grade) => grade.grade).join("; "),
     grades: mark.sauda_grades.map((grade) => ({
       grade: grade.grade,
       bags: grade.bags ?? "",
