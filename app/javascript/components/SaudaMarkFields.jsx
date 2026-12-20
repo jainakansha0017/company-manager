@@ -152,8 +152,8 @@ export default function SaudaMarkFields({
                       aria-label={`Weight per bag for lot ${gradeIndex + 1}`}
                       type="number"
                       min="0"
-                      max="99999999.999"
-                      step="0.001"
+                      max="99999999.9999999"
+                      step="0.0000001"
                       value={grade.weight}
                       onChange={(event) => setGrade(gradeIndex, "weight", event.target.value)}
                     />
